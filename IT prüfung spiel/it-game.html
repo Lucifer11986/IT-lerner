@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>IHK IT-Expert Simulator 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    
+  </style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Modal -->
+  <div id="overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">Modal</div>
+        <button class="xbtn" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modalBody" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Top Bar -->
+  <div id="top-bar" class="stats-bar hidden">
+    <div class="stats-left">
+      <span class="pill muted" id="timer-display">Zeit: 00:00</span>
+      <span class="pill muted" id="question-timer-display">Frage: --</span>
+      <span class="pill" id="live-grade">Note: -</span>
+      <span class="pill muted" id="pass-display" style="display:none;">Pass: 1/1</span>
+    </div>
+    <div class="stats-right">
+      <button class="mini-btn" onclick="openWiki()">📖 Wiki</button>
+      <button class="mini-btn" onclick="openEditor()">🧩 Fragen-Editor</button>
+      <button class="mini-btn warn" id="markBtn" onclick="markAction()" title="Markieren / Unsicher">🏷️ Markieren</button>
+      <button class="mini-btn danger-btn" onclick="confirmAbort()">Abbrechen</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div id="screen-home">
+    <div style="color:var(--primary); font-weight:900; margin-bottom:10px;">IT-BERUFE Übungsplattform</div>
+    <h1>IT-Master Ultimate</h1>
+    <p class="muted">Quiz + Exam + Strategy-Exam + Fallen-Training + Verwechslungs-Trainer + Review + SRS + Wiki + Editor (lokal).</p>
+
+    <div class="menu-grid">
+      <div class="module-card" onclick="startTraining('Netz')">
+        🌐 <b>Infrastruktur</b><br><small>Cloud, VoIP, IPv6, WLAN</small>
+      </div>
+      <div class="module-card" onclick="startTraining('Dev')">
+        💻 <b>Software-Dev</b><br><small>SQL, SOLID, Tests, UML</small>
+      </div>
+      <div class="module-card" onclick="startTraining('Projekt')">
+        📅 <b>Prozesse</b><br><small>Nutzen, TCO, Outsourcing, SCRUM</small>
+      </div>
+      <div class="module-card" onclick="startTraining('WISO')">
+        ⚖️ <b>WISO & Recht</b><br><small>Arbeitsrecht, DSGVO, Verträge</small>
+      </div>
+
+      <div class="module-card" style="border-color:var(--accent);" onclick="startExam()">
+        🏆 <b>Vollsimulation (Exam)</b><br><small>Mix aller Themen + Review danach</small>
+        <div class="badge info" id="bestExamBadge">Best: -</div>
+      </div>
+
+      <div class="module-card" style="border-color:rgba(245,158,11,.55);" onclick="startStrategyExam()">
+        🧭 <b>Strategy-Exam</b><br><small>Runde 1: Sicher/Markieren · Runde 2: Markierte/Offene</small>
+        <div class="badge warn" id="strategyBadge">Offen: -</div>
+      </div>
+
+      <div class="module-card" onclick="startTrapTraining()">
+        🪤 <b>Fallen-Training</b><br><small>Nur typische IHK-Fallen/Verwechslungsfragen</small>
+        <div class="badge warn" id="trapBadge">Fallen: -</div>
+      </div>
+
+      <div class="module-card" onclick="startConfusionTrainer()">
+        💥 <b>Verwechslungs-Trainer</b><br><small>Deine häufigsten falschen Antworten → gezielt rausprügeln</small>
+        <div class="badge warn" id="confuseBadge">Hotspots: -</div>
+      </div>
+
+      <div class="module-card" onclick="startSpacedReview()">
+        ⏳ <b>Spaced Review (SRS)</b><br><small>Nur fällige Fragen (adaptiv: Zeit + Confidence)</small>
+        <div class="badge warn" id="dueBadge">Fällig: -</div>
+      </div>
+
+      <div class="module-card" onclick="openWiki()">
+        📖 <b>IT-Wiki</b><br><small>Begriffe, Beispiele, Fehlerquellen, Cheat-Sheets</small>
+        <div class="badge ok" id="favBadge">Favoriten: -</div>
+      </div>
+
+      <div class="module-card" onclick="openEditor()">
+        🧩 <b>Fragen-Editor</b><br><small>JSON Import/Export + lokal speichern</small>
+        <div class="badge info" id="customBadge">Custom: -</div>
+      </div>
+
+      <div class="module-card" onclick="openPlan()">
+        🗓️ <b>Lernplan</b><br><small>Datenbasiert: Schwächen + fällige Wiederholungen</small>
+        <div class="badge info" id="planBadge">Plan: -</div>
+      </div>
+    </div>
+
+    <div style="margin-top:22px;" class="grid-2">
+      <div class="card">
+        <h3>Dein Lernstand (lokal)</h3>
+        <div class="muted" id="homeStats">-</div>
+        <div class="row" style="margin-top:10px;">
+          <button class="mini-btn" onclick="resetProgress()">Reset Fortschritt</button>
+          <button class="mini-btn warn" onclick="exportProgress()">Export Fortschritt</button>
+          <button class="mini-btn primary" onclick="importProgress()">Import Fortschritt</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Hard-Mode Einstellungen</h3>
+        <div class="muted">Exam: Zeitlimit/Frage-Timer/Stress. Optional: Lesesperre + Confidence. Diagnose im Review. SRS adaptiv.</div>
+        <div class="row" style="margin-top:10px;">
+          <button class="mini-btn" onclick="openSettings()">Einstellungen öffnen</button>
+        </div>
+        <div class="muted" id="settingsPreview" style="margin-top:10px;">-</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" class="hidden">
+    <div class="progress-container"><div id="bar" class="progress-fill"></div></div>
+
+    <div id="caseBox" class="case-box hidden">
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div>
+          <div class="case-title" id="caseTitle">Case</div>
+          <div class="muted" id="caseText"></div>
+        </div>
+        <div class="row" style="margin:0;">
+          <button class="mini-btn" onclick="openWhatIf()">🔁 Was wäre wenn…?</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="readLock" class="read-lock hidden">⏳ Erst lesen. Antworten werden gleich freigeschaltet…</div>
+
+    <div id="q-text" class="question-text"></div>
+    <div id="options"></div>
+
+    <div id="submitRow" class="row hidden">
+      <button class="action-btn" onclick="submitNonSingle()">Antwort prüfen</button>
+      <button class="action-btn secondary-btn" onclick="skipQuestion()">Überspringen</button>
+    </div>
+
+    <!-- Confidence prompt -->
+    <div id="confBox" class="conf-box hidden">
+      <div class="conf-title">Wie sicher warst du? (Tasten 1–5)</div>
+      <div class="conf-scale">
+        <button class="conf-btn" onclick="setConfidence(1)">1<br><span class="muted">Geraten</span></button>
+        <button class="conf-btn" onclick="setConfidence(2)">2<br><span class="muted">Unsicher</span></button>
+        <button class="conf-btn" onclick="setConfidence(3)">3<br><span class="muted">Ok</span></button>
+        <button class="conf-btn" onclick="setConfidence(4)">4<br><span class="muted">Sicher</span></button>
+        <button class="conf-btn" onclick="setConfidence(5)">5<br><span class="muted">Bombensicher</span></button>
+      </div>
+      <div class="conf-hint">Richtig+geraten ist gefährlich (Prüfungsfalle). Das geht in SRS mit rein.</div>
+    </div>
+
+    <div id="feedback" class="feedback-box hidden">
+      <div class="feedback-title" id="fb-title"></div>
+      <div id="fb-text" class="muted" style="margin-top:6px;"></div>
+      <div id="fb-why" class="why-grid"></div>
+
+      <div id="reasonBox" class="reason-box hidden">
+        <div class="reason-title">Fehlerdiagnose (warum?)</div>
+        <div class="muted" style="margin-top:6px;">Das ist wichtiger als „richtig/falsch“.</div>
+        <div class="reason-grid" style="margin-top:10px;">
+          <button class="reason-btn" onclick="setMistakeReason('Begriff nicht gekannt')">Begriff nicht gekannt</button>
+          <button class="reason-btn" onclick="setMistakeReason('Verwechslung')">Verwechslung</button>
+          <button class="reason-btn" onclick="setMistakeReason('Zu schnell gelesen')">Zu schnell gelesen</button>
+          <button class="reason-btn" onclick="setMistakeReason('MC-Falle')">MC-Falle</button>
+          <button class="reason-btn" onclick="setMistakeReason('Rechenweg verkackt')">Rechenweg</button>
+          <button class="reason-btn" onclick="setMistakeReason('Zeitmanagement')">Zeitmanagement</button>
+        </div>
+        <div class="muted" id="reasonHint" style="margin-top:8px;">—</div>
+      </div>
+
+      <div id="justBox" class="just-box hidden">
+        <div class="just-title">Begründung (1 Satz)</div>
+        <div class="muted" style="margin-top:6px;">Hardcore-Modus: zwingt echtes Denken statt Klicken.</div>
+        <input id="justInput" class="input" placeholder="z.B. ‚PaaS stellt die Runtime, ich liefere nur Code + Config.‘" style="margin-top:10px;">
+      </div>
+
+      <div id="errBox" class="err-box hidden">
+        <div class="err-title">Fehlerklasse (für Statistiken)</div>
+        <div class="err-grid" style="margin-top:10px;">
+          <button class="err-btn" onclick="setErrorClass('Verständnisfehler')">Verständnis</button>
+          <button class="err-btn" onclick="setErrorClass('Begriffsverwechslung')">Begriff</button>
+          <button class="err-btn" onclick="setErrorClass('Rechenfehler')">Rechnen</button>
+          <button class="err-btn" onclick="setErrorClass('Unaufmerksam')">Unaufmerksam</button>
+          <button class="err-btn" onclick="setErrorClass('Geraten')">Geraten</button>
+          <button class="err-btn" onclick="setErrorClass('Zeitdruck')">Zeitdruck</button>
+        </div>
+        <div class="muted" id="errHint" style="margin-top:8px;">—</div>
+      </div>
+
+      <button class="action-btn" id="nextBtn" onclick="next()">Nächste Frage</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results" class="hidden" style="text-align:center">
+    <h1 id="result-title">Session beendet</h1>
+    <div id="final-score" class="score-circle">0%</div>
+    <p id="final-msg" style="font-size:1.15rem; margin-bottom:10px;"></p>
+    <div id="stats-summary" class="muted" style="margin-bottom:18px;"></div>
+
+    <div class="grid-2" style="text-align:left; margin-top:18px;">
+      <div class="card">
+        <h3>Schwachstellen</h3>
+        <div class="muted" id="weakSummary">-</div>
+        <div class="row" style="margin-top:10px;">
+          <button class="mini-btn primary" onclick="repeatWrong()">Nur falsche wiederholen</button>
+          <button class="mini-btn warn" onclick="scheduleWrong()">SRS planen</button>
+          <button class="mini-btn" onclick="repeatMarked()">Nur Markierte wiederholen</button>
+          <button class="mini-btn" onclick="openReview()">Review anzeigen</button>
+          <button class="mini-btn" onclick="openExplainTrainer()">🗣️ Erklär-Trainer</button>
+        </div>
+        <div id="wrongList" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>Statistiken</h3>
+        <div class="muted" id="statsBreakdown">-</div>
+
+        <div style="margin-top:12px;">
+          <h3 style="margin:0 0 8px 0;">AP-Profil</h3>
+          <div id="ihkProfile" class="muted">-</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h3 style="margin:0 0 8px 0;">Confidence / Risiko</h3>
+          <div id="confStats" class="muted">-</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h3 style="margin:0 0 8px 0;">Fehlerdiagnose (Top)</h3>
+          <div id="reasonStats" class="muted">-</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h3 style="margin:0 0 8px 0;">Top 5 Begriffe (oft falsch)</h3>
+          <div id="topTerms" class="muted">-</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h3 style="margin:0 0 8px 0;">Fehlerklassen (gesamt)</h3>
+          <div id="errStats" class="muted">-</div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <h3 style="margin:0 0 8px 0;">Top Verwechslungen (dein Muster)</h3>
+          <div id="confuseStats" class="muted">-</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:18px;">
+      <button class="action-btn secondary-btn" onclick="showHome()">Zurück zum Menü</button>
+      <button class="action-btn" onclick="startExam()">Exam neu starten</button>
+    </div>
+  </div>
+
+  <!-- REVIEW -->
+  <div id="screen-review" class="hidden">
+    <h1>Review</h1>
+    <p class="muted">Frage → deine Antwort → richtig → Erklärung → Diagnose. Markierte Fragen sind extra sichtbar.</p>
+    <div class="row" style="margin:12px 0;">
+      <button class="mini-btn" onclick="openWiki()">📖 Wiki</button>
+      <button class="mini-btn primary" onclick="repeatWrong()">Nur falsche wiederholen</button>
+      <button class="mini-btn warn" onclick="scheduleWrong()">SRS planen</button>
+      <button class="mini-btn" onclick="repeatMarked()">Nur Markierte wiederholen</button>
+      <button class="mini-btn" onclick="openExplainTrainer()">🗣️ Erklär-Trainer</button>
+      <button class="mini-btn" onclick="showResults()">Zurück zu Ergebnissen</button>
+    </div>
+    <div id="reviewContent"></div>
+  </div>
+
+  <!-- EXPLAIN TRAINER -->
+  <div id="screen-explain" class="hidden">
+    <h1>Erklär-Trainer</h1>
+    <p class="muted">Ziel: du erklärst laut. Keine Spracherkennung – aber strukturierte Stichpunkte.</p>
+    <div class="row" style="margin:12px 0;">
+      <button class="mini-btn" onclick="showResults()">Zurück</button>
+      <button class="mini-btn warn" onclick="openPlan()">🗓️ Lernplan</button>
+      <button class="mini-btn" onclick="openWiki()">📖 Wiki</button>
+    </div>
+    <div id="speakWrap"></div>
+    <div class="row" style="margin-top:12px;">
+      <button class="mini-btn primary" onclick="nextSpeak()">Nächster Prompt</button>
+      <button class="mini-btn" onclick="regenSpeak()">Neu mischen</button>
+    </div>
+  </div>
+
+  <!-- WIKI -->
+  <div id="screen-wiki" class="hidden">
+    <div class="row" style="justify-content:space-between; align-items:flex-end;">
+      <div>
+        <h1>Wissensdatenbank</h1>
+        <p class="muted">Filter + Tags + Favoriten ⭐ + Cheat-Sheets + Karteikarten-Modus.</p>
+      </div>
+      <div class="row">
+        <button class="mini-btn" onclick="closeWikiToPrevious()">Zurück</button>
+      </div>
+    </div>
+
+    <input class="wiki-search" id="wikiSearch" placeholder="Suche nach Begriffen, Tags, Text..." onkeyup="applyWikiFilters()">
+
+    <div class="wiki-toolbar">
+      <select class="select" id="wikiTagFilter" onchange="applyWikiFilters()">
+        <option value="">Alle Tags</option>
+      </select>
+
+      <div class="toggle" id="toggleFav" onclick="toggleWikiFlag('fav')">⭐ Favoriten</div>
+      <div class="toggle" id="toggleExamples" onclick="toggleWikiFlag('examples')">📌 Nur Beispiele</div>
+      <div class="toggle" id="togglePitfalls" onclick="toggleWikiFlag('pitfalls')">⚠️ Nur Fehlerquellen</div>
+      <div class="toggle" id="toggleCheat" onclick="toggleWikiFlag('cheat')">🧠 Cheat-Sheets</div>
+      <div class="toggle" id="toggleFlash" onclick="toggleFlashMode()">🃏 Karteikarten</div>
+
+      <button class="mini-btn" onclick="exportFavorites()">Export Favoriten</button>
+    </div>
+
+    <div id="flashWrap" class="hidden" style="margin:12px 0;">
+      <div class="flashcard" id="flashCard">
+        <div class="flash-q" id="flashQ">-</div>
+        <div class="flash-a hidden" id="flashA">-</div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="mini-btn primary" onclick="flipFlash()">Flip</button>
+        <button class="mini-btn" onclick="prevFlash()">←</button>
+        <button class="mini-btn" onclick="nextFlash()">→</button>
+        <button class="mini-btn warn" onclick="favCurrentFlash()">⭐</button>
+      </div>
+      <div class="muted" id="flashPos" style="margin-top:8px;">-</div>
+    </div>
+
+    <div id="wiki-content"></div>
+  </div>
+
+  <!-- EDITOR -->
+  <div id="screen-editor" class="hidden">
+    <div class="row" style="justify-content:space-between; align-items:flex-end;">
+      <div>
+        <h1>Fragen-Editor</h1>
+        <p class="muted">JSON Import/Export. Alles wird lokal gespeichert (localStorage). Keine Server.</p>
+      </div>
+      <div class="row">
+        <button class="mini-btn" onclick="showHome()">Zurück</button>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:12px;">
+      <div class="card">
+        <h3>Export</h3>
+        <p class="muted">Exportiert alle Custom-Fragen als JSON (Seed bleibt im Code).</p>
+        <button class="mini-btn primary" onclick="exportQuestions()">Export Fragenbank</button>
+        <button class="mini-btn" onclick="copyQuestions()">JSON in Zwischenablage</button>
+        <div class="muted" style="margin-top:10px;" id="exportInfo">-</div>
+      </div>
+
+      <div class="card">
+        <h3>Import</h3>
+        <p class="muted">Füge neue Fragen hinzu oder überschreibe Custom-Fragen mit gleicher ID.</p>
+        <button class="mini-btn warn" onclick="loadTemplate()">Template laden</button>
+        <button class="mini-btn primary" onclick="importQuestions()">Import JSON</button>
+        <button class="mini-btn danger-btn" onclick="resetCustomQuestions()">Custom-Fragen löschen</button>
+        <div class="muted" style="margin-top:10px;" id="importInfo">-</div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;">
+      <textarea id="jsonArea" class="input" placeholder="Hier JSON einfügen..."></textarea>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h3>IDs & Formate</h3>
+      <div class="muted">
+        Unterstützte Typen:
+        <span class="pill muted">single</span>
+        <span class="pill muted">multi</span>
+        <span class="pill muted">order</span>
+        <span class="pill muted">match</span>
+        <span class="pill muted">blank</span>
+        <span class="pill muted">case</span>
+      </div>
+      <p class="muted" style="margin-top:10px;">
+        Tipp: IDs stabil halten. Dann greifen SRS + Statistiken zuverlässig.
+      </p>
+      <p class="muted">
+        Optional: <b>profile</b> (AP1/AP2), <b>trap</b> (true).
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
+
+</body>
+</html>
